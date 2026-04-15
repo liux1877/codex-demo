@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI成本数据库 + 八大成本业务流程设计</title>
+    <style>
+      :root {
+        --bg: #efe6d5;
+        --bg-deep: #d8c5a7;
+        --surface: rgba(253, 249, 241, 0.74);
+        --surface-strong: rgba(255, 252, 246, 0.92);
+        --panel: #fcf8f1;
+        --ink: #18202d;
+        --muted: #5d6777;
+        --line: rgba(24, 32, 45, 0.1);
+        --accent: #b2552d;
+        --accent-soft: #f0c7b0;
+        --accent-deep: #7f3417;
+        --teal: #1f6a6e;
+        --teal-soft: #cfe8e3;
+        --gold: #c19a3d;
+        --slate: #2e4159;
+        --shadow: 0 28px 70px rgba(50, 42, 28, 0.16);
+        --radius-xl: 32px;
+        --radius-lg: 24px;
+        --radius-md: 18px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        color: var(--ink);
+        font-family: "Avenir Next", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+        background:
+          radial-gradient(circle at top left, rgba(255, 255, 255, 0.72), transparent 28%),
+          radial-gradient(circle at 82% 10%, rgba(31, 106, 110, 0.18), transparent 24%),
+          linear-gradient(135deg, #f5eddc 0%, var(--bg) 44%, var(--bg-deep) 100%);
+        min-height: 100vh;
+      }
+
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.32;
+        background-image:
+          linear-gradient(rgba(24, 32, 45, 0.045) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(24, 32, 45, 0.045) 1px, transparent 1px);
+        background-size: 36px 36px;
+        mask-image: radial-gradient(circle at center, black 32%, transparent 88%);
+      }
+
+      h1,
+      h2,
+      h3,
+      .eyebrow,
+      .stat strong,
+      .step-index {
+        font-family: "Baskerville", "Times New Roman", "Songti SC", "STSong", serif;
+        letter-spacing: -0.03em;
+      }
+
+      p {
+        margin: 0;
+      }
+
+      .page {
+        width: min(1280px, calc(100% - 32px));
+        margin: 22px auto 44px;
+      }
+
+      .shell {
+        position: relative;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.58);
+        border-radius: 40px;
+        background: linear-gradient(180deg, rgba(255, 252, 247, 0.78), rgba(249, 242, 232, 0.7));
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(18px);
+      }
+
+      .shell::after {
+        content: "";
+        position: absolute;
+        width: 420px;
+        height: 420px;
+        right: -140px;
+        top: -120px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(178, 85, 45, 0.2), transparent 68%);
+      }
+
+      .hero,
+      .section {
+        position: relative;
+        z-index: 1;
+        padding: 28px;
+      }
+
+      .hero {
+        display: grid;
+        grid-template-columns: 1.18fr 0.82fr;
+        gap: 18px;
+      }
+
+      .hero-main,
+      .hero-side,
+      .section-card,
+      .detail-panel,
+      .schema-card,
+      .table-card,
+      .flow-card,
+      .ai-card,
+      .closing-card {
+        border-radius: var(--radius-xl);
+        border: 1px solid rgba(255, 255, 255, 0.62);
+        box-shadow: var(--shadow);
+      }
+
+      .hero-main {
+        padding: 30px;
+        background:
+          radial-gradient(circle at 20% 20%, rgba(193, 154, 61, 0.14), transparent 32%),
+          linear-gradient(145deg, rgba(255, 250, 243, 0.96), rgba(248, 239, 226, 0.82));
+      }
+
+      .hero-side {
+        padding: 24px;
+        background: linear-gradient(180deg, rgba(24, 32, 45, 0.95), rgba(37, 55, 76, 0.92));
+        color: #f5efe4;
+      }
+
+      .eyebrow {
+        display: inline-block;
+        margin-bottom: 12px;
+        color: var(--accent-deep);
+        font-size: 13px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+
+      .hero-side .eyebrow {
+        color: #f1cdb6;
+      }
+
+      h1 {
+        margin: 0;
+        max-width: 10ch;
+        font-size: clamp(46px, 7.8vw, 92px);
+        line-height: 0.94;
+      }
+
+      .lead {
+        max-width: 60ch;
+        margin-top: 18px;
+        color: var(--muted);
+        font-size: 18px;
+        line-height: 1.7;
+      }
+
+      .hero-tags,
+      .stats-grid,
+      .section-grid,
+      .layer-grid,
+      .table-grid,
+      .flow-layout,
+      .flow-list,
+      .detail-list,
+      .ai-grid,
+      .close-grid {
+        display: grid;
+        gap: 14px;
+      }
+
+      .hero-tags {
+        grid-template-columns: repeat(3, minmax(0, max-content));
+        margin-top: 24px;
+      }
+
+      .tag {
+        padding: 10px 14px;
+        border-radius: 999px;
+        background: rgba(178, 85, 45, 0.08);
+        border: 1px solid rgba(178, 85, 45, 0.12);
+        color: var(--accent-deep);
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      .hero-side h2 {
+        margin: 0 0 12px;
+        font-size: 34px;
+      }
+
+      .hero-side p {
+        color: rgba(245, 239, 228, 0.76);
+        line-height: 1.65;
+      }
+
+      .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        margin-top: 22px;
+      }
+
+      .stat {
+        padding: 16px;
+        border-radius: 20px;
+        background: rgba(255, 248, 238, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .stat strong {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 29px;
+      }
+
+      .stat span {
+        color: rgba(245, 239, 228, 0.76);
+        font-size: 14px;
+      }
+
+      .section {
+        padding-top: 0;
+      }
+
+      .section-grid {
+        grid-template-columns: 1.1fr 0.9fr;
+      }
+
+      .section-card {
+        padding: 26px;
+        background: var(--surface);
+        backdrop-filter: blur(14px);
+      }
+
+      .section-head {
+        display: flex;
+        align-items: start;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 18px;
+      }
+
+      .section-head h2 {
+        margin: 0 0 8px;
+        font-size: 38px;
+      }
+
+      .section-head p {
+        color: var(--muted);
+        line-height: 1.65;
+        max-width: 60ch;
+      }
+
+      .pill {
+        padding: 10px 14px;
+        border-radius: 999px;
+        background: rgba(31, 106, 110, 0.1);
+        color: var(--teal);
+        font-size: 13px;
+        font-weight: 800;
+        white-space: nowrap;
+      }
+
+      .layer-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .schema-card,
+      .ai-card,
+      .closing-card {
+        padding: 18px;
+        background: var(--surface-strong);
+        border: 1px solid var(--line);
+      }
+
+      .schema-card h3,
+      .table-card h3,
+      .detail-block strong,
+      .ai-card h3,
+      .closing-card h3 {
+        margin: 0 0 10px;
+      }
+
+      .schema-card h3,
+      .table-card h3,
+      .ai-card h3,
+      .closing-card h3 {
+        font-size: 24px;
+      }
+
+      .schema-card p,
+      .table-card p,
+      .detail-block p,
+      .ai-card p,
+      .closing-card p {
+        color: var(--muted);
+        line-height: 1.62;
+      }
+
+      .key-line {
+        margin-top: 14px;
+        padding-top: 12px;
+        border-top: 1px solid var(--line);
+        color: var(--slate);
+        font-size: 14px;
+      }
+
+      .table-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin-top: 18px;
+      }
+
+      .table-card {
+        padding: 18px;
+        background: rgba(255, 252, 246, 0.92);
+        border: 1px solid rgba(24, 32, 45, 0.09);
+        transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+      }
+
+      .table-card.active {
+        transform: translateY(-2px);
+        border-color: rgba(31, 106, 110, 0.42);
+        box-shadow: 0 18px 34px rgba(31, 106, 110, 0.12);
+      }
+
+      .table-type {
+        display: inline-block;
+        margin-bottom: 10px;
+        padding: 6px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      .type-md {
+        background: rgba(31, 106, 110, 0.1);
+        color: var(--teal);
+      }
+
+      .type-txn {
+        background: rgba(178, 85, 45, 0.1);
+        color: var(--accent-deep);
+      }
+
+      .type-fact {
+        background: rgba(193, 154, 61, 0.14);
+        color: #8b6617;
+      }
+
+      .fields {
+        margin-top: 14px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .field {
+        padding: 8px 10px;
+        border-radius: 999px;
+        background: #f5efe5;
+        color: var(--slate);
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .assumption-card {
+        padding: 22px;
+        border-radius: var(--radius-xl);
+        background: linear-gradient(180deg, rgba(244, 248, 247, 0.88), rgba(236, 244, 242, 0.82));
+        border: 1px solid rgba(31, 106, 110, 0.12);
+      }
+
+      .assumption-card h3 {
+        margin: 0 0 14px;
+        font-size: 28px;
+      }
+
+      .assumption-list,
+      .detail-list ul,
+      .ai-list,
+      .close-list {
+        margin: 0;
+        padding-left: 18px;
+        color: var(--muted);
+        line-height: 1.7;
+      }
+
+      .flow-layout {
+        grid-template-columns: 0.92fr 1.08fr;
+        margin-top: 18px;
+      }
+
+      .flow-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .flow-card {
+        padding: 18px;
+        background: rgba(255, 252, 246, 0.9);
+        border: 1px solid rgba(24, 32, 45, 0.08);
+        cursor: pointer;
+        transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+      }
+
+      .flow-card:hover,
+      .flow-card.active {
+        transform: translateY(-2px);
+        border-color: rgba(178, 85, 45, 0.3);
+        background: linear-gradient(180deg, rgba(255, 246, 240, 0.95), rgba(252, 239, 230, 0.84));
+      }
+
+      .step-index {
+        color: var(--accent);
+        font-size: 28px;
+      }
+
+      .flow-card h3 {
+        margin: 8px 0 8px;
+        font-size: 24px;
+      }
+
+      .flow-card p {
+        color: var(--muted);
+        line-height: 1.58;
+      }
+
+      .detail-panel {
+        padding: 22px;
+        background:
+          radial-gradient(circle at top right, rgba(31, 106, 110, 0.08), transparent 24%),
+          linear-gradient(180deg, rgba(26, 36, 50, 0.97), rgba(37, 55, 76, 0.94));
+        color: #f5efe4;
+      }
+
+      .detail-panel h3 {
+        margin: 0 0 10px;
+        font-size: 34px;
+      }
+
+      .detail-panel > p {
+        color: rgba(245, 239, 228, 0.78);
+        line-height: 1.7;
+      }
+
+      .detail-list {
+        margin-top: 18px;
+      }
+
+      .detail-block {
+        padding: 14px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      }
+
+      .detail-block:last-child {
+        border-bottom: 0;
+      }
+
+      .detail-block strong {
+        display: block;
+        margin-bottom: 8px;
+        color: #f8d8c8;
+        font-size: 15px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .detail-block ul {
+        color: rgba(245, 239, 228, 0.8);
+      }
+
+      .table-chip-row {
+        margin-top: 18px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .table-chip {
+        padding: 8px 12px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.08);
+        color: #f5efe4;
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .ai-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin-top: 18px;
+      }
+
+      .close-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        margin-top: 18px;
+      }
+
+      .footer-note {
+        padding: 0 28px 28px;
+        color: var(--muted);
+        font-size: 14px;
+        text-align: center;
+      }
+
+      [data-animate] {
+        opacity: 0;
+        transform: translateY(18px);
+        animation: rise 0.8s ease forwards;
+      }
+
+      [data-animate="2"] { animation-delay: 0.08s; }
+      [data-animate="3"] { animation-delay: 0.16s; }
+      [data-animate="4"] { animation-delay: 0.24s; }
+      [data-animate="5"] { animation-delay: 0.32s; }
+
+      @keyframes rise {
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @media (max-width: 1120px) {
+        .hero,
+        .section-grid,
+        .flow-layout,
+        .layer-grid,
+        .table-grid,
+        .ai-grid,
+        .close-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .flow-list {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 760px) {
+        .page {
+          width: min(100% - 18px, 100%);
+          margin: 10px auto 24px;
+        }
+
+        .hero,
+        .section,
+        .footer-note {
+          padding: 18px;
+        }
+
+        .hero-tags,
+        .stats-grid,
+        .flow-list {
+          grid-template-columns: 1fr;
+        }
+
+        .section-head {
+          display: block;
+        }
+
+        .pill {
+          display: inline-block;
+          margin-top: 12px;
+        }
+
+        h1 {
+          max-width: 12ch;
+          font-size: clamp(42px, 15vw, 76px);
+        }
+
+        .section-head h2,
+        .hero-side h2,
+        .detail-panel h3 {
+          font-size: 30px;
+        }
+
+        .schema-card h3,
+        .table-card h3,
+        .flow-card h3,
+        .ai-card h3,
+        .closing-card h3 {
+          font-size: 22px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <div class="shell">
+        <section class="hero">
+          <article class="hero-main" data-animate="1">
+            <span class="eyebrow">AI Cost Intelligence Blueprint</span>
+            <h1>AI成本数据库 + 八大成本业务流程设计</h1>
+            <p class="lead">
+              这套设计按制造业成本管理场景组织，目标是把采购、生产、完工、销售、月结与经营分析放进同一套成本事实库，
+              让 AI 不只做报表解读，而是直接参与归集、分摊、差异诊断、预警与经营动作建议。
+            </p>
+            <div class="hero-tags">
+              <div class="tag">标准成本 + 实际成本双轨</div>
+              <div class="tag">日监控 + 月结闭环</div>
+              <div class="tag">预警、分析、预测一体化</div>
+            </div>
+          </article>
+
+          <aside class="hero-side" data-animate="2">
+            <span class="eyebrow">Target State</span>
+            <h2>成本系统不再只是结账工具</h2>
+            <p>
+              成本库的核心不是“存金额”，而是把每一笔成本背后的来源单据、责任中心、工单、批次、物料、算法口径和 AI 结论都关联起来。
+            </p>
+            <div class="stats-grid">
+              <div class="stat">
+                <strong>4 层</strong>
+                <span>主数据、事件、核算、AI 决策</span>
+              </div>
+              <div class="stat">
+                <strong>12 张</strong>
+                <span>核心表支撑成本链路</span>
+              </div>
+              <div class="stat">
+                <strong>8 条</strong>
+                <span>成本主流程贯穿业务闭环</span>
+              </div>
+              <div class="stat">
+                <strong>T+0 / T+1</strong>
+                <span>日监控与月结并行运行</span>
+              </div>
+            </div>
+          </aside>
+        </section>
+
+        <section class="section" data-animate="2">
+          <div class="section-grid">
+            <div class="section-card">
+              <div class="section-head">
+                <div>
+                  <h2>数据库蓝图</h2>
+                  <p>
+                    底层采用“主数据统一、业务事件留痕、核算结果可追溯、AI 结论可回写”的设计。数据库不直接依赖某一个 ERP，
+                    而是通过业务事件层做口径统一，避免多个系统各自算一遍成本。
+                  </p>
+                </div>
+                <div class="pill">Cost Data Architecture</div>
+              </div>
+
+              <div class="layer-grid">
+                <div class="schema-card">
+                  <h3>01. 主数据层</h3>
+                  <p>维护组织、成本中心、物料、BOM、工艺路线、成本要素、分摊规则、会计期间。</p>
+                  <div class="key-line">目的：统一成本口径，避免同一物料、同一中心、同一规则被重复维护。</div>
+                </div>
+                <div class="schema-card">
+                  <h3>02. 业务事件层</h3>
+                  <p>承接采购入库、领料、报工、制造费用、完工入库、销售出库、库存调整等原始事件。</p>
+                  <div class="key-line">目的：先落事件，再算成本；每条成本都能反查来源单据。</div>
+                </div>
+                <div class="schema-card">
+                  <h3>03. 成本核算层</h3>
+                  <p>生成成本分录、工单成本汇总、批次成本、成品成本、差异分析、月结快照。</p>
+                  <div class="key-line">目的：支撑标准成本、实际成本、差异成本和结转成本四类结果。</div>
+                </div>
+                <div class="schema-card">
+                  <h3>04. AI 决策层</h3>
+                  <p>沉淀异常检测、价格预测、损耗识别、分摊建议、根因分析与责任归属结论。</p>
+                  <div class="key-line">目的：让 AI 从“读报表”前移为“驱动动作”的引擎。</div>
+                </div>
+              </div>
+
+              <div class="table-grid" id="tableGrid">
+                <article class="table-card" data-table="md_org,md_cost_center">
+                  <span class="table-type type-md">Master</span>
+                  <h3>`md_org` / `md_cost_center`</h3>
+                  <p>组织、工厂、车间、责任中心与利润中心的统一维表。</p>
+                  <div class="fields">
+                    <span class="field">org_id</span>
+                    <span class="field">plant_id</span>
+                    <span class="field">cost_center_id</span>
+                    <span class="field">owner_emp_id</span>
+                  </div>
+                </article>
+
+                <article class="table-card" data-table="md_item,md_bom,md_routing">
+                  <span class="table-type type-md">Master</span>
+                  <h3>`md_item` / `md_bom` / `md_routing`</h3>
+                  <p>物料、BOM、多版本工艺路线及标准工时、标准机时定义。</p>
+                  <div class="fields">
+                    <span class="field">item_id</span>
+                    <span class="field">bom_version</span>
+                    <span class="field">routing_version</span>
+                    <span class="field">std_labor_hour</span>
+                  </div>
+                </article>
+
+                <article class="table-card" data-table="md_cost_element,md_alloc_rule">
+                  <span class="table-type type-md">Master</span>
+                  <h3>`md_cost_element` / `md_alloc_rule`</h3>
+                  <p>材料、人工、制造费用等成本要素以及分摊基础、算法、优先级。</p>
+                  <div class="fields">
+                    <span class="field">cost_element</span>
+                    <span class="field">driver_type</span>
+                    <span class="field">driver_source</span>
+                    <span class="field">rule_version</span>
+                  </div>
+                </article>
+
+                <article class="table-card" data-table="txn_purchase_receipt">
+                  <span class="table-type type-txn">Transaction</span>
+                  <h3>`txn_purchase_receipt`</h3>
+                  <p>采购入库与应付暂估事件，承接供应商、税费、运费、批次与价格来源。</p>
+                  <div class="fields">
+                    <span class="field">receipt_id</span>
+                    <span class="field">vendor_id</span>
+                    <span class="field">lot_no</span>
+                    <span class="field">landed_cost</span>
+                  </div>
+                </article>
+
+                <article class="table-card" data-table="txn_material_issue,txn_labor_report">
+                  <span class="table-type type-txn">Transaction</span>
+                  <h3>`txn_material_issue` / `txn_labor_report`</h3>
+                  <p>工单领料与报工事件，沉淀工单、工序、班组、工时、报废与返工信息。</p>
+                  <div class="fields">
+                    <span class="field">wo_id</span>
+                    <span class="field">operation_id</span>
+                    <span class="field">issue_qty</span>
+                    <span class="field">actual_hour</span>
+                  </div>
+                </article>
+
+                <article class="table-card" data-table="txn_overhead_pool,txn_inventory_adjustment">
+                  <span class="table-type type-txn">Transaction</span>
+                  <h3>`txn_overhead_pool` / `txn_inventory_adjustment`</h3>
+                  <p>制造费用池、能源费用、折旧、盘盈盘亏、跌价与调整事件。</p>
+                  <div class="fields">
+                    <span class="field">pool_id</span>
+                    <span class="field">expense_type</span>
+                    <span class="field">adjust_reason</span>
+                    <span class="field">period_id</span>
+                  </div>
+                </article>
+
+                <article class="table-card" data-table="txn_completion,txn_sales_issue">
+                  <span class="table-type type-txn">Transaction</span>
+                  <h3>`txn_completion` / `txn_sales_issue`</h3>
+                  <p>完工入库与销售出库事件，形成产成品成本、存货结转和营业成本依据。</p>
+                  <div class="fields">
+                    <span class="field">completion_id</span>
+                    <span class="field">fg_item_id</span>
+                    <span class="field">delivery_id</span>
+                    <span class="field">cogs_flag</span>
+                  </div>
+                </article>
+
+                <article class="table-card" data-table="fact_cost_ledger">
+                  <span class="table-type type-fact">Fact</span>
+                  <h3>`fact_cost_ledger`</h3>
+                  <p>成本总账事实表，按组织、期间、物料、工单、批次、成本要素沉淀可追溯金额。</p>
+                  <div class="fields">
+                    <span class="field">ledger_id</span>
+                    <span class="field">source_doc_type</span>
+                    <span class="field">source_doc_id</span>
+                    <span class="field">cost_amount</span>
+                  </div>
+                </article>
+
+                <article class="table-card" data-table="fact_variance_analysis,ai_alert_event">
+                  <span class="table-type type-fact">Fact</span>
+                  <h3>`fact_variance_analysis` / `ai_alert_event`</h3>
+                  <p>标准差异、价格差异、用量差异、效率差异及 AI 异常事件、建议动作结果。</p>
+                  <div class="fields">
+                    <span class="field">variance_type</span>
+                    <span class="field">baseline_value</span>
+                    <span class="field">alert_level</span>
+                    <span class="field">action_owner</span>
+                  </div>
+                </article>
+              </div>
+            </div>
+
+            <aside class="assumption-card">
+              <h3>设计前提</h3>
+              <ul class="assumption-list">
+                <li>以离散制造或装配制造场景为默认，适配采购件、自制件、委外件混合模式。</li>
+                <li>支持标准成本与实际成本并行，月末按期间冻结快照，日常按事件滚动计算。</li>
+                <li>所有成本结果必须可追溯到原始单据、责任中心和规则版本，便于审计。</li>
+                <li>AI 模型不直接改账，只生成建议、预警和解释，最终动作经过业务审批或规则引擎落地。</li>
+                <li>推荐用星型模型承接分析层，用事务表承接核算层，避免分析口径和结算口径混杂。</li>
+              </ul>
+            </aside>
+          </div>
+        </section>
+
+        <section class="section" data-animate="3">
+          <div class="section-card">
+            <div class="section-head">
+              <div>
+                <h2>八大成本业务流程</h2>
+                <p>
+                  以下八条流程覆盖从成本定义到成本结转，再到差异调整和 AI 经营分析的完整闭环。点击左侧流程，
+                  右侧会同步展示关键触发、核心表、产出结果与 AI 动作。
+                </p>
+              </div>
+              <div class="pill">Eight Cost Streams</div>
+            </div>
+
+            <div class="flow-layout">
+              <div class="flow-list" id="flowList">
+                <article class="flow-card active" data-flow="0">
+                  <div class="step-index">01</div>
+                  <h3>标准成本建模</h3>
+                  <p>维护 BOM、工艺路线、标准工时、标准费率，作为预算、报价与差异分析基线。</p>
+                </article>
+                <article class="flow-card" data-flow="1">
+                  <div class="step-index">02</div>
+                  <h3>采购入库成本归集</h3>
+                  <p>将采购价、运保费、关税、杂费归集到原材料批次，形成材料实际入库成本。</p>
+                </article>
+                <article class="flow-card" data-flow="2">
+                  <div class="step-index">03</div>
+                  <h3>领料与工单归集</h3>
+                  <p>按工单、工序、批次汇总材料耗用、替代料、超耗、报废与返工成本。</p>
+                </article>
+                <article class="flow-card" data-flow="3">
+                  <div class="step-index">04</div>
+                  <h3>人工与制造费用分摊</h3>
+                  <p>将报工工时、设备机时、能源和折旧费用按驱动因子分配到工单或产品。</p>
+                </article>
+                <article class="flow-card" data-flow="4">
+                  <div class="step-index">05</div>
+                  <h3>完工入库成本结转</h3>
+                  <p>工单完工后计算半成品或产成品成本，生成入库成本与在制品结转结果。</p>
+                </article>
+                <article class="flow-card" data-flow="5">
+                  <div class="step-index">06</div>
+                  <h3>销售出库与营业成本</h3>
+                  <p>销售发货时从存货批次或成本层取数，形成营业成本与毛利分析基础。</p>
+                </article>
+                <article class="flow-card" data-flow="6">
+                  <div class="step-index">07</div>
+                  <h3>盘点、跌价与差异调整</h3>
+                  <p>处理盘盈盘亏、呆滞、跌价、标准差异结转与异常损耗调整。</p>
+                </article>
+                <article class="flow-card" data-flow="7">
+                  <div class="step-index">08</div>
+                  <h3>经营分析与 AI 预警</h3>
+                  <p>结合历史成本、订单、价格与产能，输出预测、预警、责任归因与改进建议。</p>
+                </article>
+              </div>
+
+              <aside class="detail-panel">
+                <h3 id="detailTitle">01. 标准成本建模</h3>
+                <p id="detailDesc">
+                  通过标准 BOM、标准工艺、标准费率形成产品成本基线，后续所有差异分析都围绕这套基线展开。
+                </p>
+
+                <div class="detail-list">
+                  <div class="detail-block">
+                    <strong>Trigger</strong>
+                    <ul id="detailTrigger">
+                      <li>新产品导入、BOM 变更、工艺版本切换。</li>
+                      <li>年度预算、季度调价、工厂费率重估。</li>
+                    </ul>
+                  </div>
+                  <div class="detail-block">
+                    <strong>Core Tables</strong>
+                    <ul id="detailTables">
+                      <li>`md_item`、`md_bom`、`md_routing`、`md_cost_element`、`md_alloc_rule`</li>
+                    </ul>
+                  </div>
+                  <div class="detail-block">
+                    <strong>Outputs</strong>
+                    <ul id="detailOutputs">
+                      <li>标准单耗、标准工时、标准材料成本、标准人工成本、标准制造费用。</li>
+                    </ul>
+                  </div>
+                  <div class="detail-block">
+                    <strong>AI Actions</strong>
+                    <ul id="detailAi">
+                      <li>识别异常 BOM 版本、过期费率、标准工时偏离历史均值的产品族。</li>
+                    </ul>
+                  </div>
+                </div>
+
+                <div class="table-chip-row" id="tableChips"></div>
+              </aside>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" data-animate="4">
+          <div class="section-card">
+            <div class="section-head">
+              <div>
+                <h2>AI 在成本体系里的位置</h2>
+                <p>
+                  AI 不建议直接替代核算逻辑。更合理的设计是让规则引擎负责“怎么算”，让 AI 负责“为什么异常、接下来做什么、谁该处理”。
+                </p>
+              </div>
+              <div class="pill">AI + Rules</div>
+            </div>
+
+            <div class="ai-grid">
+              <article class="ai-card">
+                <h3>异常检测</h3>
+                <p>监控采购单价突变、领料超耗、报工异常、费用池波动、单位成本异常跳升。</p>
+                <ul class="ai-list">
+                  <li>算法：季节性阈值、同比环比、聚类异常、规则黑名单。</li>
+                  <li>输出：异常等级、影响金额、相关单据、建议责任人。</li>
+                </ul>
+              </article>
+
+              <article class="ai-card">
+                <h3>根因归因</h3>
+                <p>将差异拆分为价格、用量、效率、批次、工艺、设备和供应商维度。</p>
+                <ul class="ai-list">
+                  <li>输入：`fact_cost_ledger`、`fact_variance_analysis`、质量与设备停机事件。</li>
+                  <li>输出：根因树、责任中心、优先处理顺序。</li>
+                </ul>
+              </article>
+
+              <article class="ai-card">
+                <h3>经营预测</h3>
+                <p>预测未来期间材料单价、单位制造费用、订单毛利、月末差异与库存跌价风险。</p>
+                <ul class="ai-list">
+                  <li>输入：历史成本、订单、产能、采购周期、行情指标。</li>
+                  <li>输出：滚动预测值、风险区间、调价和备料建议。</li>
+                </ul>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" data-animate="5">
+          <div class="section-card">
+            <div class="section-head">
+              <div>
+                <h2>落地闭环</h2>
+                <p>
+                  这套设计建议拆成“日监控”与“月结关账”两个节奏运行。日监控保证业务动作及时，月结保证财务口径稳定。
+                </p>
+              </div>
+              <div class="pill">Runbook</div>
+            </div>
+
+            <div class="close-grid">
+              <article class="closing-card">
+                <h3>日监控流程</h3>
+                <ul class="close-list">
+                  <li>T+0 接收入库、领料、报工、费用、出库事件。</li>
+                  <li>T+0 刷新工单成本、批次成本、单位成本、毛利快照。</li>
+                  <li>T+0 触发 AI 异常事件，推送给采购、生产、财务责任人。</li>
+                </ul>
+              </article>
+
+              <article class="closing-card">
+                <h3>月结流程</h3>
+                <ul class="close-list">
+                  <li>T+1 冻结期间、锁定规则版本、完成分摊与差异结转。</li>
+                  <li>T+1 输出存货、在制品、营业成本、差异分析和管理报表。</li>
+                  <li>T+1 生成月结快照供审计、预算复盘和下月预测模型使用。</li>
+                </ul>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <div class="footer-note">
+          页面说明：本页是“AI 成本数据库 + 八大成本流程”的单页方案稿，可直接作为售前演示、内部方案汇报或后续原型设计底稿。
+        </div>
+      </div>
+    </main>
+
+    <script>
+      const flowData = [
+        {
+          title: "01. 标准成本建模",
+          desc: "通过标准 BOM、标准工艺、标准费率形成产品成本基线，后续所有差异分析都围绕这套基线展开。",
+          trigger: [
+            "新产品导入、BOM 变更、工艺版本切换。",
+            "年度预算、季度调价、工厂费率重估。"
+          ],
+          tables: [
+            "`md_item`、`md_bom`、`md_routing`、`md_cost_element`、`md_alloc_rule`"
+          ],
+          outputs: [
+            "标准单耗、标准工时、标准材料成本、标准人工成本、标准制造费用。"
+          ],
+          ai: [
+            "识别异常 BOM 版本、过期费率、标准工时偏离历史均值的产品族。"
+          ],
+          highlight: ["md_item", "md_bom", "md_routing", "md_cost_element", "md_alloc_rule"]
+        },
+        {
+          title: "02. 采购入库成本归集",
+          desc: "把采购价格、运费、关税、保险和杂费归集到原材料批次，形成可追溯的实际入库成本。",
+          trigger: [
+            "采购到货、质检入库、发票补录、进口费用补充分摊。",
+            "供应商调价或同料不同批次价格波动。"
+          ],
+          tables: [
+            "`txn_purchase_receipt`、`fact_cost_ledger`、`md_item`、`md_org`"
+          ],
+          outputs: [
+            "原材料实际单位成本、批次成本、采购价差、到岸成本。",
+            "供应商价格波动明细。"
+          ],
+          ai: [
+            "识别高于基准价格的采购批次，建议重谈供应商或拆分异常费用。",
+            "监控同物料跨工厂价格偏离。"
+          ],
+          highlight: ["txn_purchase_receipt", "fact_cost_ledger", "md_item", "md_org"]
+        },
+        {
+          title: "03. 领料与工单归集",
+          desc: "以工单为主线汇总领料、替代料、超耗、报废和返工信息，形成在制品成本骨架。",
+          trigger: [
+            "工单投产、生产领料、补料、退料、报废入账。",
+            "替代料启用或生产异常返工。"
+          ],
+          tables: [
+            "`txn_material_issue`、`fact_cost_ledger`、`md_bom`、`md_item`"
+          ],
+          outputs: [
+            "工单材料耗用、材料差异、替代料影响、报废损失。"
+          ],
+          ai: [
+            "识别超耗工单、替代料高频产品、异常报废班组和损耗热点工序。"
+          ],
+          highlight: ["txn_material_issue", "fact_cost_ledger", "md_bom", "md_item"]
+        },
+        {
+          title: "04. 人工与制造费用分摊",
+          desc: "按报工工时、机时、产量或自定义驱动因子把人工与制造费用分配到工单、工序和产品。",
+          trigger: [
+            "报工完成、工资数据导入、能源费用计提、设备折旧入账。",
+            "费用池关闭、驱动因子刷新。"
+          ],
+          tables: [
+            "`txn_labor_report`、`txn_overhead_pool`、`md_alloc_rule`、`fact_cost_ledger`"
+          ],
+          outputs: [
+            "人工成本、制造费用、机时费率、费用吸收率、未吸收或过度吸收差异。"
+          ],
+          ai: [
+            "对比历史吸收率，识别低开工率、高停机、异常能耗导致的费用偏高。"
+          ],
+          highlight: ["txn_labor_report", "txn_overhead_pool", "md_alloc_rule", "fact_cost_ledger"]
+        },
+        {
+          title: "05. 完工入库成本结转",
+          desc: "工单完工后汇总材料、人工、制造费用，形成半成品或成品入库单位成本和在制品余额。",
+          trigger: [
+            "工单报完工、质检放行、半成品转下级工单、完工入库确认。"
+          ],
+          tables: [
+            "`txn_completion`、`fact_cost_ledger`、`txn_material_issue`、`txn_labor_report`"
+          ],
+          outputs: [
+            "完工单位成本、批次成品成本、在制品余额、完工差异。"
+          ],
+          ai: [
+            "识别低产出高投入工单，提示是否存在工艺异常、返工或记录延迟。"
+          ],
+          highlight: ["txn_completion", "fact_cost_ledger", "txn_material_issue", "txn_labor_report"]
+        },
+        {
+          title: "06. 销售出库与营业成本",
+          desc: "销售发货后从存货成本层取数，形成营业成本、订单毛利、客户毛利和渠道毛利。",
+          trigger: [
+            "销售出库、退货、跨仓调拨、代销结算。"
+          ],
+          tables: [
+            "`txn_sales_issue`、`txn_completion`、`fact_cost_ledger`、`fact_variance_analysis`"
+          ],
+          outputs: [
+            "营业成本、毛利、订单贡献、客户维度毛利分析。"
+          ],
+          ai: [
+            "预测低毛利订单、异常亏损客户、渠道折扣侵蚀，并给出调价建议。"
+          ],
+          highlight: ["txn_sales_issue", "txn_completion", "fact_cost_ledger", "fact_variance_analysis"]
+        },
+        {
+          title: "07. 盘点、跌价与差异调整",
+          desc: "处理盘盈盘亏、呆滞、跌价准备、标准差异结转与异常损耗，确保账实一致。",
+          trigger: [
+            "月末盘点、库龄预警、呆滞评估、跌价测试、月结差异清理。"
+          ],
+          tables: [
+            "`txn_inventory_adjustment`、`fact_variance_analysis`、`fact_cost_ledger`"
+          ],
+          outputs: [
+            "盘点差异、跌价准备、差异结转分录、异常损耗金额。"
+          ],
+          ai: [
+            "识别长期慢动销、高跌价风险批次、异常盘亏库位与责任中心。"
+          ],
+          highlight: ["txn_inventory_adjustment", "fact_variance_analysis", "fact_cost_ledger"]
+        },
+        {
+          title: "08. 经营分析与 AI 预警",
+          desc: "把成本事实、订单、采购、产能和库存联动起来，形成预测、预警、归因和动作建议。",
+          trigger: [
+            "日终跑批、月结完成、预测模型更新、经营会议前自动生成分析。"
+          ],
+          tables: [
+            "`fact_cost_ledger`、`fact_variance_analysis`、`ai_alert_event`、主数据维表"
+          ],
+          outputs: [
+            "成本预测、差异排行、责任归因、调价建议、降本项目清单。"
+          ],
+          ai: [
+            "输出未来成本走势、重点风险订单、供应商替代建议和降本机会池。"
+          ],
+          highlight: ["fact_cost_ledger", "fact_variance_analysis", "ai_alert_event", "md_org", "md_item"]
+        }
+      ];
+
+      const flowCards = Array.from(document.querySelectorAll(".flow-card"));
+      const tableCards = Array.from(document.querySelectorAll(".table-card"));
+      const detailTitle = document.getElementById("detailTitle");
+      const detailDesc = document.getElementById("detailDesc");
+      const detailTrigger = document.getElementById("detailTrigger");
+      const detailTables = document.getElementById("detailTables");
+      const detailOutputs = document.getElementById("detailOutputs");
+      const detailAi = document.getElementById("detailAi");
+      const tableChips = document.getElementById("tableChips");
+
+      function renderList(container, items) {
+        container.innerHTML = items.map((item) => `<li>${item}</li>`).join("");
+      }
+
+      function syncFlow(index) {
+        const data = flowData[index];
+
+        detailTitle.textContent = data.title;
+        detailDesc.textContent = data.desc;
+        renderList(detailTrigger, data.trigger);
+        renderList(detailTables, data.tables);
+        renderList(detailOutputs, data.outputs);
+        renderList(detailAi, data.ai);
+
+        tableChips.innerHTML = data.highlight
+          .map((tableName) => `<span class="table-chip">${tableName}</span>`)
+          .join("");
+
+        flowCards.forEach((card) => card.classList.remove("active"));
+        flowCards[index].classList.add("active");
+
+        tableCards.forEach((card) => {
+          const values = (card.dataset.table || "").split(",");
+          const isActive = values.some((value) => data.highlight.includes(value));
+          card.classList.toggle("active", isActive);
+        });
+      }
+
+      flowCards.forEach((card) => {
+        card.addEventListener("click", () => {
+          syncFlow(Number(card.dataset.flow));
+        });
+      });
+
+      syncFlow(0);
+    </script>
+  </body>
+</html>
